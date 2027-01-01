@@ -1,0 +1,191 @@
+package frc.robot.swerve;
+
+import edu.wpi.first.wpilibj.AnalogInput;
+import com.revrobotics.PersistMode;
+import com.revrobotics.RelativeEncoder;
+import com.revrobotics.ResetMode;
+import com.revrobotics.spark.SparkMax;
+import com.revrobotics.spark.SparkLowLevel.MotorType;
+import com.revrobotics.spark.config.SparkBaseConfig;
+import com.revrobotics.spark.config.SparkMaxConfig;
+
+import frc.robot.Constants.DriveConstants;
+import frc.robot.Constants.ModuleConstants;
+
+import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
+
+import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.controller.PIDController;
+import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.kinematics.SwerveModulePosition;
+import edu.wpi.first.math.kinematics.SwerveModuleState;
+import edu.wpi.first.wpilibj.RobotController;
+
+public class SwerveModule {
+
+    //Intialize the necessary components in a single swerve module.
+    private final SparkMax driveMotor;
+    private final SparkMax turningMotor;
+
+    private final RelativeEncoder driveEncoder;
+    private final RelativeEncoder turningEncoder;
+
+    private final AnalogInput absoluteEncoder;
+    private final boolean absoluteEncoderReversed;
+    private final double absoluteEncoderOffsetDeg;
+
+    SparkMaxConfig driveConfig = new SparkMaxConfig();
+    SparkMaxConfig turningConfig = new SparkMaxConfig();
+
+    PIDController turningPIDController;
+
+
+
+    public SwerveModule(
+        int driveMotorID,
+        int turningMotorID,
+        boolean driveMotorReversed,
+        boolean turningMotorReversed,
+        int absoluteEncoderID,
+        double absoluteEncoderOffsetDeg,
+        boolean absoluteEncoderReversed
+    ){
+        //DRIVE MOTOR CONFIG
+        driveMotor = new SparkMax(driveMotorID, MotorType.kBrushless);
+
+        //Set drive motor's inversion state and set it to brake mode (brakes when there's no input)
+        driveConfig
+            .inverted(driveMotorReversed)
+            .idleMode(IdleMode.kBrake);
+
+        driveMotor.configure(driveConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+
+        //TURNING MOTOR CONFIG
+        turningMotor = new SparkMax(turningMotorID, MotorType.kBrushless);
+
+        //Set turning motor's inversion state and set it to brake mode (brakes when there's no input)
+        turningConfig
+            .inverted(driveMotorReversed)
+            .idleMode(IdleMode.kBrake);
+        
+        turningMotor.configure(turningConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+
+        //ENCODER CONFIGS
+        
+        //Get encoder data from the motor controllers
+        driveEncoder = driveMotor.getEncoder();
+        turningEncoder = turningMotor.getEncoder();
+
+        //Set the conversion factors for position and velocity so we can measure the bot's position in meters and its speed in m/s.
+        //Also, set the period at which we measure velocity and the amount of samples for calculating the average velocity (1, 2, 4, or 8)
+        driveConfig.encoder
+            .positionConversionFactor(ModuleConstants.kDriveEncoderRot2Meter)
+            .velocityConversionFactor(ModuleConstants.kDriveEncoderRPM2MeterPerSec)
+            .uvwMeasurementPeriod(16)
+            .uvwAverageDepth(2);
+
+        //Set the conversion factors for position and velocity so we can measure the wheel rotation in degrees and its speed in deg/s.
+        //Also, set the period at which we measure velocity and the amount of samples for calculating the average velocity (1, 2, 4, or 8)
+        turningConfig.encoder
+            .positionConversionFactor(ModuleConstants.kTurningEncoderRot2Deg)
+            .velocityConversionFactor(ModuleConstants.kTurningEncoderRPM2DegPerSec)
+            .uvwMeasurementPeriod(16)
+            .uvwAverageDepth(2);
+
+        //ABSOLUTE ENCODER CONFIG
+        absoluteEncoder = new AnalogInput(absoluteEncoderID); 
+        this.absoluteEncoderOffsetDeg = absoluteEncoderOffsetDeg;
+        this.absoluteEncoderReversed = absoluteEncoderReversed;
+
+
+        //Create a PIDController (makes turning smoooooth) and tell our controller that our system is circular,
+        //0 and 360 degrees are the same point (connected), so the wheel can continue turning and doesnt have to stop at that point and turn the other way
+        turningPIDController = new PIDController(ModuleConstants.kPTurning, ModuleConstants.kITurning, ModuleConstants.kDTurning);
+        turningPIDController.enableContinuousInput(0, 360);
+
+        resetEncoders(); 
+    }
+
+    //METHODS TO GET THE AFOREMENTIONED SPARKMAX ENCODER VALUES
+
+     /**
+     * Returns drive wheel position in meters.
+     *
+     * @return drive distance in meters
+     */
+    public double getDrivePosition() {
+        return driveEncoder.getPosition();
+    }
+
+    /**
+     * Returns module steering angle in degrees.
+     *
+     * @return steering angle in degrees
+     */
+    public double getTurningPosition() {
+        return turningEncoder.getPosition();
+    }
+    
+
+    /**
+     * Returns drive velocity in meters per second.
+     *
+     * @return drive velocity in meters per second
+     */
+    public double getDriveVelocity() {
+        return driveEncoder.getVelocity();
+    }
+
+    /**
+     * Returns steering velocity in degrees per second.
+     *
+     * @return steering velocity in degrees per second
+     */
+    public double getTurningVelocity() {
+        return turningEncoder.getVelocity();
+    }
+
+    //Get the absolute encoder in degrees
+    public double getAbsoluteEncoderDegrees() {
+        //Dividing the absolute encoder's voltage by the voltage we supply it gives us the percentage of a full rotation of the module's wheel.
+        double angle = absoluteEncoder.getVoltage() / RobotController.getVoltage5V();
+        angle *= 360; //Multiply the angle by 360 to get degrees, 
+        if(absoluteEncoderReversed){angle = 360 - angle;}//multiply the value by 1 if it's reversed,
+        angle -= absoluteEncoderOffsetDeg; //then subtract the offset from it to get the actual angle.
+        return MathUtil.inputModulus(angle, 0.0, 360.0);//Wrap angle between 0 and 360
+    }
+    
+    //The relative encoders lose their values upon robot shutdown. 
+    //We create a method to reset the encoders to correct values upon startup.
+    public void resetEncoders(){
+        driveEncoder.setPosition(0);
+        turningEncoder.setPosition(getAbsoluteEncoderDegrees());
+    }
+
+    public SwerveModuleState getState() {
+        return new SwerveModuleState(getDriveVelocity(), Rotation2d.fromDegrees(getTurningPosition()));
+    }
+
+    public void setDesiredState(SwerveModuleState state) {
+        if(Math.abs(state.speedMetersPerSecond) <0.001){ 
+            stop(); //If the desired velocity (from the controller input) is less than x, stop the motors (so they don't reset to 0 degrees, which is quite annoying when driving)
+        }
+        state.optimize(getState().angle); //This makes it so the wheels never have to turn more than 90 degrees to get to a setpoint
+        driveMotor.set(state.speedMetersPerSecond / DriveConstants.kPhysicalMaxSpeedMetersPerSecond); //Set the desired speed and divide it by the max speed to get a value between 0 and 1 to input to the motor
+        turningMotor.set(turningPIDController.calculate(getTurningPosition(), state.angle.getDegrees())); //Compares the wheel's current angle to the target angle, calculates a motor output with the PIDcontroller, sets it to the turning motor
+    }
+
+    public void stop(){
+        driveMotor.set(0);
+        turningMotor.set(0);
+    }
+
+    public Rotation2d getTurningRotation() {
+        return Rotation2d.fromDegrees(getTurningPosition());
+    }
+
+    public SwerveModulePosition getPosition() {
+        return new SwerveModulePosition(getDrivePosition(), getTurningRotation());
+    }
+    
+}

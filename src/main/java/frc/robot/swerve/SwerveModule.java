@@ -59,17 +59,16 @@ public class SwerveModule {
             .inverted(driveMotorReversed)
             .idleMode(IdleMode.kBrake);
 
-        driveMotor.configure(driveConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        
 
         //TURNING MOTOR CONFIG
         turningMotor = new SparkMax(turningMotorID, MotorType.kBrushless);
 
         //Set turning motor's inversion state and set it to brake mode (brakes when there's no input)
         turningConfig
-            .inverted(driveMotorReversed)
+            .inverted(turningMotorReversed)
             .idleMode(IdleMode.kBrake);
         
-        turningMotor.configure(turningConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
 
         //ENCODER CONFIGS
         
@@ -92,6 +91,12 @@ public class SwerveModule {
             .velocityConversionFactor(ModuleConstants.kTurningEncoderRPM2DegPerSec)
             .uvwMeasurementPeriod(16)
             .uvwAverageDepth(2);
+
+        //Apply all our modifications to the drive and turning motors. 
+        //It is important that we call this AFTER we set everything, or else some modifications won't be set to the motors.
+        driveMotor.configure(driveConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        turningMotor.configure(turningConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+
 
         //ABSOLUTE ENCODER CONFIG
         absoluteEncoder = new AnalogInput(absoluteEncoderID); 
@@ -172,6 +177,7 @@ public class SwerveModule {
     public void setDesiredState(SwerveModuleState state) {
         if(Math.abs(state.speedMetersPerSecond) <0.001){ 
             stop(); //If the desired velocity (from the controller input) is less than x, stop the motors (so they don't reset to 0 degrees, which is quite annoying when driving)
+            return; // Exit the method immediately, or else the stop() will be overridden by the following lines
         }
         state.optimize(getState().angle); //This makes it so the wheels never have to turn more than 90 degrees to get to a setpoint
         driveMotor.set(state.speedMetersPerSecond / DriveConstants.kPhysicalMaxSpeedMetersPerSecond); //Set the desired speed and divide it by the max speed to get a value between 0 and 1 to input to the motor

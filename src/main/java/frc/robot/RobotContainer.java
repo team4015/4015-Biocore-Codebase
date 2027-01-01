@@ -21,12 +21,15 @@ public class RobotContainer {
     //The default command is automatically scheduled (run) when no other commands are scheduled.
     swerveSubsystem.setDefaultCommand(new SwerveJoystickCommand(
       swerveSubsystem, 
-      () -> cmdXboxController.getLeftX(), 
-      () -> cmdXboxController.getLeftY(), 
-      () -> cmdXboxController.getRightX(), 
+      () -> -cmdXboxController.getLeftY(), 
+      () -> -cmdXboxController.getLeftX(), 
+      () -> -cmdXboxController.getRightX(), 
       () -> fieldOriented
       ));
     configureBindings();
+
+    //Use Commands.runOnce anytime you want to bind a void method to a button
+    cmdXboxController.b().toggleOnTrue(Commands.runOnce(swerveSubsystem::zeroHeading)); 
   }
 
   private void configureBindings() {}

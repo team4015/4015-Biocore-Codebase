@@ -132,7 +132,7 @@ public class Drivetrain extends SubsystemBase {
         if (RobotBase.isSimulation()) {
             return Math.IEEEremainder(simYawDeg, 360);
         }
-        return Math.IEEEremainder(gyro.getAngle(), 360); 
+        return Math.IEEEremainder(-gyro.getAngle(), 360); //gyro.getAngle() is negative because gyro angle increases CW, while our code will expect CCW
     }
 
     //Often we'd need the gyro's heading as a rotation2d, so we have a method for that as well.
@@ -149,7 +149,7 @@ public class Drivetrain extends SubsystemBase {
         odometer.resetPosition(
             getRotation2d(), 
             getModulePositions(),
-            getPose2d() 
+            pose 
         );
     }
 

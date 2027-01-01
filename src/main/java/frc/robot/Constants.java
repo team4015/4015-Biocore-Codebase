@@ -10,11 +10,14 @@ public class Constants {
         public static final double kWheelDiameterMeters = Units.inchesToMeters(4);
         public static final double kDriveMotorGearRatio = 6.75;
         public static final double kTurningMotorGearRatio = 21.4285714286;
-        public static final double kDriveEncoderRot2Meter = kDriveMotorGearRatio * Math.PI * kWheelDiameterMeters;
-        public static final double kTurningEncoderRot2Deg = kTurningMotorGearRatio * 360;
+        public static final double kDriveEncoderRot2Meter = (Math.PI * kWheelDiameterMeters) / kDriveMotorGearRatio;
+        public static final double kTurningEncoderRot2Deg = 360 / kTurningMotorGearRatio;
         public static final double kDriveEncoderRPM2MeterPerSec = kDriveEncoderRot2Meter / 60;
         public static final double kTurningEncoderRPM2DegPerSec = kTurningEncoderRot2Deg / 60;
-        public static final double kPTurning = 0.5;
+        //You may see in some codebases, PIDs use much bigger values like 0.5. This is because their codebase is using radians.
+        //A 2 degree error is a lot less than a 2-radian error, so our PID values must be proportionately less.
+        //If kP were 0.5, a 2 degree error outputs 2 * 0.5 = 1.0 (100% motor power), which is far too much motor power to correct a small error.
+        public static final double kPTurning = 0.005; 
         public static final double kITurning = 0;
         public static final double kDTurning = 0;
     }
@@ -26,10 +29,10 @@ public class Constants {
         public static final double kWheelBase = Units.inchesToMeters(22);
         // Distance between front and back wheels
         public static final SwerveDriveKinematics kDriveKinematics = new SwerveDriveKinematics(
-                new Translation2d(kWheelBase / 2, -kTrackWidth / 2),
                 new Translation2d(kWheelBase / 2, kTrackWidth / 2),
-                new Translation2d(-kWheelBase / 2, -kTrackWidth / 2),
-                new Translation2d(-kWheelBase / 2, kTrackWidth / 2));
+                new Translation2d(kWheelBase / 2, -kTrackWidth / 2),
+                new Translation2d(-kWheelBase / 2, kTrackWidth / 2),
+                new Translation2d(-kWheelBase / 2, -kTrackWidth / 2));
 
         public static final int kFrontLeftDriveMotorPort = 3;
         public static final int kBackLeftDriveMotorPort = 4;

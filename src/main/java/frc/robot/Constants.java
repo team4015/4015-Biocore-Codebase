@@ -64,10 +64,10 @@ public class Constants {
         public static final boolean kFrontRightDriveAbsoluteEncoderReversed = false;
         public static final boolean kBackRightDriveAbsoluteEncoderReversed = false;
 
-        public static final double kFrontLeftDriveAbsoluteEncoderOffsetDeg = 284.60321199789513;
-        public static final double kBackLeftDriveAbsoluteEncoderOffsetDeg = 275.6887667904084;
-        public static final double kFrontRightDriveAbsoluteEncoderOffsetDeg = 351.345623446;
-        public static final double kBackRightDriveAbsoluteEncoderOffsetDeg = 93.88196563720703;
+        public static final double kFrontLeftDriveAbsoluteEncoderOffsetDeg = 7.297855;
+        public static final double kBackLeftDriveAbsoluteEncoderOffsetDeg = 1.125374423;
+        public static final double kFrontRightDriveAbsoluteEncoderOffsetDeg = 91.649507;
+        public static final double kBackRightDriveAbsoluteEncoderOffsetDeg = 187.950445;
 
         public static final double kPhysicalMaxSpeedMetersPerSecond = 5;
         public static final double kPhysicalMaxAngularSpeedDegreesPerSecond = 2 * 360;

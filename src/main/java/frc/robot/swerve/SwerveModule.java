@@ -6,7 +6,6 @@ import com.revrobotics.RelativeEncoder;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
-import com.revrobotics.spark.config.SparkBaseConfig;
 import com.revrobotics.spark.config.SparkMaxConfig;
 
 import frc.robot.Constants.DriveConstants;
@@ -23,19 +22,21 @@ import edu.wpi.first.wpilibj.RobotController;
 
 public class SwerveModule {
 
-    //Intialize the necessary components in a single swerve module.
-    private final SparkMax driveMotor;
+    //Initialize the necessary components in a single swerve module.
+    private final SparkMax driveMotor; //I hope you know what motors are
     private final SparkMax turningMotor;
 
-    private final RelativeEncoder driveEncoder;
-    private final RelativeEncoder turningEncoder;
+    private final RelativeEncoder driveEncoder; //Encoders (in this case) track the position and DRIVE velocity of the module
+    private final RelativeEncoder turningEncoder; //Encoders (in this case) track the position and ANGULAR velocity of the module
 
-    private final AnalogInput absoluteEncoder;
-    private final boolean absoluteEncoderReversed;
-    private final double absoluteEncoderOffsetDeg;
+    private final AnalogInput absoluteEncoder; //The absolute encoder always tracks the rotation of the module and does not lose its data upon robot shutdown
+    private final boolean absoluteEncoderReversed; //Whether or not the abs-encoder value increases clockwise or CCW.
+    private final double absoluteEncoderOffsetDeg; //Each absolute encoder has an offset value that, when subtracted from the initial encoder reading, gives the CORRECT encoder value.
 
-    SparkMaxConfig driveConfig = new SparkMaxConfig();
+    //These objects help set up the motors and encoders to our liking
+    SparkMaxConfig driveConfig = new SparkMaxConfig(); 
     SparkMaxConfig turningConfig = new SparkMaxConfig();
+
 
     PIDController turningPIDController;
 
@@ -162,10 +163,12 @@ public class SwerveModule {
         turningEncoder.setPosition(getAbsoluteEncoderDegrees());
     }
 
+    //Get the current state of the module.
     public SwerveModuleState getState() {
         return new SwerveModuleState(getDriveVelocity(), Rotation2d.fromDegrees(getTurningPosition()));
     }
-
+    
+    //Method used to drive(!!) the module
     public void setDesiredState(SwerveModuleState state) {
         if(Math.abs(state.speedMetersPerSecond) <0.001){ 
             stop(); //If the desired velocity (from the controller input) is less than x, stop the motors (so they don't reset to 0 degrees, which is quite annoying when driving)
@@ -174,16 +177,19 @@ public class SwerveModule {
         driveMotor.set(state.speedMetersPerSecond / DriveConstants.kPhysicalMaxSpeedMetersPerSecond); //Set the desired speed and divide it by the max speed to get a value between 0 and 1 to input to the motor
         turningMotor.set(turningPIDController.calculate(getTurningPosition(), state.angle.getDegrees())); //Compares the wheel's current angle to the target angle, calculates a motor output with the PIDcontroller, sets it to the turning motor
     }
-
+    
+    //Stop the motors
     public void stop(){
         driveMotor.set(0);
         turningMotor.set(0);
     }
 
+    //Get the current rotation of the module (using encoders)
     public Rotation2d getTurningRotation() {
         return Rotation2d.fromDegrees(getTurningPosition());
     }
 
+    //Get the current position of the module (using encoders)
     public SwerveModulePosition getPosition() {
         return new SwerveModulePosition(getDrivePosition(), getTurningRotation());
     }

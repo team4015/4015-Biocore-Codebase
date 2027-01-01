@@ -4,7 +4,6 @@
 
 package frc.robot;
 
-import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
@@ -18,6 +17,8 @@ public class RobotContainer {
   private final boolean fieldOriented = true;
 
   public RobotContainer() {
+    //Set the default command of the robot to be the swerve command. 
+    //The default command is automatically scheduled (run) when no other commands are scheduled.
     swerveSubsystem.setDefaultCommand(new SwerveJoystickCommand(
       swerveSubsystem, 
       () -> cmdXboxController.getLeftX(), 

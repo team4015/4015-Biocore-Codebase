@@ -18,6 +18,9 @@ public class SwerveJoystickCommand extends Command{
 
     private final SlewRateLimiter xLimiter, yLimiter, turningLimiter;
 
+//We want swerve to be controlled with with a driving joystick, a turning joystick, and a button that toggles field-oriented drive.
+//So, our command will take in five parameters: 
+//Our swerve subsystem object a double supplier for the driving speeds, turning speed, and a boolean for field-oriented.
     public SwerveJoystickCommand(
         Drivetrain swerveSubsystem,
         Supplier<Double> xSpeedFunction,
@@ -39,11 +42,12 @@ public class SwerveJoystickCommand extends Command{
     }
 
     @Override
+    //This method runs one time when the command starts. We don't need to put anything here, but its useful for other subsystems.
     public void initialize(){
-
     }
 
     @Override
+    //This periodic method runs every 20ms for the entire duration that the command is being used.
     public void execute(){
         //Get joystick inputs continuously
         double xSpeed = xSpeedFunction.get();
@@ -77,6 +81,7 @@ public class SwerveJoystickCommand extends Command{
     }
 
     @Override
+    //This method runs upon the command being ended
     public void end(boolean interrupted){
         swerveSubsystem.stopModules();
     }

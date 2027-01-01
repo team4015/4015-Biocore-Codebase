@@ -13,7 +13,6 @@ import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.util.sendable.Sendable;
 import edu.wpi.first.util.sendable.SendableBuilder;
 import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.SPI;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -29,7 +28,7 @@ public class Drivetrain extends SubsystemBase {
             DriveConstants.kFrontLeftDriveEncoderReversed,
             DriveConstants.kFrontLeftTurningEncoderReversed,
             DriveConstants.kFrontLeftDriveAbsoluteEncoderPort,
-            DriveConstants.kFrontLeftDriveAbsoluteEncoderOffsetRad,
+            DriveConstants.kFrontLeftDriveAbsoluteEncoderOffsetDeg,
             DriveConstants.kFrontLeftDriveAbsoluteEncoderReversed);
 
     private final SwerveModule frontRight = new SwerveModule(
@@ -38,7 +37,7 @@ public class Drivetrain extends SubsystemBase {
             DriveConstants.kFrontRightDriveEncoderReversed,
             DriveConstants.kFrontRightTurningEncoderReversed,
             DriveConstants.kFrontRightDriveAbsoluteEncoderPort,
-            DriveConstants.kFrontRightDriveAbsoluteEncoderOffsetRad,
+            DriveConstants.kFrontRightDriveAbsoluteEncoderOffsetDeg,
             DriveConstants.kFrontRightDriveAbsoluteEncoderReversed);
 
     private final SwerveModule backLeft = new SwerveModule(
@@ -47,7 +46,7 @@ public class Drivetrain extends SubsystemBase {
             DriveConstants.kBackLeftDriveEncoderReversed,
             DriveConstants.kBackLeftTurningEncoderReversed,
             DriveConstants.kBackLeftDriveAbsoluteEncoderPort,
-            DriveConstants.kBackLeftDriveAbsoluteEncoderOffsetRad,
+            DriveConstants.kBackLeftDriveAbsoluteEncoderOffsetDeg,
             DriveConstants.kBackLeftDriveAbsoluteEncoderReversed);
 
     private final SwerveModule backRight = new SwerveModule(
@@ -56,11 +55,12 @@ public class Drivetrain extends SubsystemBase {
             DriveConstants.kBackRightDriveEncoderReversed,
             DriveConstants.kBackRightTurningEncoderReversed,
             DriveConstants.kBackRightDriveAbsoluteEncoderPort,
-            DriveConstants.kBackRightDriveAbsoluteEncoderOffsetRad,
+            DriveConstants.kBackRightDriveAbsoluteEncoderOffsetDeg,
             DriveConstants.kBackRightDriveAbsoluteEncoderReversed);
 
     //Create Gyroscope
     private final AHRS gyro = new AHRS(NavXComType.kMXP_SPI);
+    //Create odometry object to track robot pose (The robot's position on the field) from encoder readings
     private final SwerveDriveOdometry odometer = new SwerveDriveOdometry(DriveConstants.kDriveKinematics, new Rotation2d(0), 
     new SwerveModulePosition[]{
         frontLeft.getPosition(),
@@ -71,16 +71,16 @@ public class Drivetrain extends SubsystemBase {
     );
 
     // --- Added for Elastic & Simulation ---
-    private final Field2d field = new Field2d();
-    private double simYawDeg = 0.0;
-    private final double[] simWheelDistances = new double[4];
-    private SwerveModuleState[] simDesiredStates = new SwerveModuleState[]{
+    private final Field2d field = new Field2d(); // This is a field object that can be displayed to visualize the robot's position and orientation on the field.
+    private double simYawDeg = 0.0; //Heading of the robot in simulation.
+    private final double[] simWheelDistances = new double[4]; // Distances traveled by each wheel in simulation.
+    private SwerveModuleState[] simDesiredStates = new SwerveModuleState[]{ 
         new SwerveModuleState(),
         new SwerveModuleState(),
         new SwerveModuleState(),
         new SwerveModuleState()
     };
-    private final SwerveDriveOdometry simOdometer = new SwerveDriveOdometry(
+    private final SwerveDriveOdometry simOdometer = new SwerveDriveOdometry( //Odometer for simulation (separate from real odometer).
         DriveConstants.kDriveKinematics,
         new Rotation2d(0),
         new SwerveModulePosition[]{
@@ -105,7 +105,7 @@ public class Drivetrain extends SubsystemBase {
         SmartDashboard.putData("Field", field);
         SmartDashboard.putData("SwerveDrive", new Sendable() {
             @Override
-            public void initSendable(SendableBuilder builder) {
+            public void initSendable(SendableBuilder builder) { //Representation of the drivetrain, showing the angles and speeds of each wheel, as well as the robot's heading.
                 builder.setSmartDashboardType("SwerveDrive");
                 builder.addDoubleProperty("Front Left Angle", () -> simDesiredStates[0].angle.getDegrees(), null);
                 builder.addDoubleProperty("Front Left Velocity", () -> simDesiredStates[0].speedMetersPerSecond, null);
@@ -122,7 +122,7 @@ public class Drivetrain extends SubsystemBase {
 
     //A function to reset the gyro's heading. Intended to be called everytime the robot boots up to set the forward direction of the field.
     public void zeroHeading(){
-        gyro.reset();
+        gyro.reset(); 
         simYawDeg = 0.0;
     }
 
@@ -140,11 +140,12 @@ public class Drivetrain extends SubsystemBase {
         return Rotation2d.fromDegrees(getHeading());
     }
 
-    public Pose2d getPose2d(){
+    public Pose2d getPose2d(){ // Get the Pose2d of the robot, containing x and y coordinates as well as a 2d rotation theta.
         return odometer.getPoseMeters();
+        
     }
 
-    public void resetOdometry(Pose2d pose){
+    public void resetOdometry(Pose2d pose){ //Reset the odometry given the robot's current rotation, encoder readings and current position
         odometer.resetPosition(
             getRotation2d(), 
             getModulePositions(),
@@ -171,12 +172,14 @@ public class Drivetrain extends SubsystemBase {
 
     //Stop modules with the stop method from SwerveModule.java
     public void stopModules(){ 
+        //Stop simulation modules
         simDesiredStates = new SwerveModuleState[]{
             new SwerveModuleState(0, simDesiredStates[0].angle),
             new SwerveModuleState(0, simDesiredStates[1].angle),
             new SwerveModuleState(0, simDesiredStates[2].angle),
             new SwerveModuleState(0, simDesiredStates[3].angle)
         };
+        //Stop REAL modules
         frontLeft.stop();
         frontRight.stop();
         backLeft.stop();
@@ -195,13 +198,16 @@ public class Drivetrain extends SubsystemBase {
     }
 
     @Override
-    public void periodic(){
-        odometer.update(getRotation2d(), getModulePositions());
-        SmartDashboard.putNumber("Robot Heading", getHeading());
+    //Periodic methods are methods that run CONSTANTLY every 20ms. 
+    //This way, we can do things that require continuous input rather than one-time input, like reading joystick values, etc.
+    public void periodic(){ 
+        odometer.update(getRotation2d(), getModulePositions()); //Update the robot's position
+        SmartDashboard.putNumber("Robot Heading", getHeading()); //Display the current heading of the robot
 
+        //If the robot is a simulation, use the simulation odometer for telemetry, else use the real odometer.
         if (RobotBase.isSimulation()) {
             field.setRobotPose(simOdometer.getPoseMeters());
-            SmartDashboard.putString("Robot Location", simOdometer.getPoseMeters().getTranslation().toString());
+
         } else {
             field.setRobotPose(getPose2d());
             SmartDashboard.putString("Robot Location", getPose2d().getTranslation().toString());
@@ -210,8 +216,8 @@ public class Drivetrain extends SubsystemBase {
     }
 
     @Override
-    public void simulationPeriodic() {
-        ChassisSpeeds chassisSpeeds = DriveConstants.kDriveKinematics.toChassisSpeeds(simDesiredStates);
+    public void simulationPeriodic() { //
+        ChassisSpeeds chassisSpeeds = DriveConstants.kDriveKinematics.toChassisSpeeds(simDesiredStates); 
         simYawDeg += Math.toDegrees(chassisSpeeds.omegaRadiansPerSecond) * 0.02;
         for (int i = 0; i < 4; i++) {
             simWheelDistances[i] += simDesiredStates[i].speedMetersPerSecond * 0.02;

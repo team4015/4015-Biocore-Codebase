@@ -72,10 +72,22 @@ public class Constants {
         public static final double kPhysicalMaxSpeedMetersPerSecond = 5;
         public static final double kPhysicalMaxAngularSpeedDegreesPerSecond = 2 * 360;
 
-        public static final double kTeleDriveMaxSpeedMetersPerSecond = kPhysicalMaxSpeedMetersPerSecond / 4;
+        public static double kTeleDriveMaxSpeedMetersPerSecond = kPhysicalMaxSpeedMetersPerSecond / 4;
         public static final double kTeleDriveMaxAngularSpeedDegreesPerSecond = kPhysicalMaxAngularSpeedDegreesPerSecond / 4;
         public static final double kTeleDriveMaxAccelerationUnitsPerSecond = 3;
         public static final double kTeleDriveMaxAngularAccelerationUnitsPerSecond = 3;
+
+        boolean lastIsNormalSpeed = false; //Variable should be outside the method, otherwise it resets everytime the method is called
+
+        public void toggleTeleDriveSpeed(){ 
+            if(lastIsNormalSpeed){
+                kTeleDriveMaxSpeedMetersPerSecond = kPhysicalMaxSpeedMetersPerSecond / 4;
+                lastIsNormalSpeed = false;
+            } else {
+                kTeleDriveMaxSpeedMetersPerSecond = kPhysicalMaxSpeedMetersPerSecond / 8;
+                lastIsNormalSpeed = true;
+            }
+        }
     }
 
     public static final class OIConstants {

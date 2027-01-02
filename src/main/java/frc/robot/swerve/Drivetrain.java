@@ -197,6 +197,13 @@ public class Drivetrain extends SubsystemBase {
         };
     }
 
+    public void lockPose(){
+        frontLeft.setDesiredState(new SwerveModuleState(0.005, Rotation2d.fromDegrees(45)));
+        frontRight.setDesiredState(new SwerveModuleState(0.005, Rotation2d.fromDegrees(-45)));
+        backLeft.setDesiredState(new SwerveModuleState(0.005, Rotation2d.fromDegrees(-45)));
+        backRight.setDesiredState(new SwerveModuleState(0.005, Rotation2d.fromDegrees(45)));
+    }
+
     @Override
     //Periodic methods are methods that run CONSTANTLY every 20ms. 
     //This way, we can do things that require continuous input rather than one-time input, like reading joystick values, etc.
